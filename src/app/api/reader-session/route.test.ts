@@ -77,6 +77,18 @@ describe("reader session exchange", () => {
     expect(response.status).toBe(404);
   });
 
+  it("caps the request before loading a reader edition", async () => {
+    const response = await POST(
+      new Request("https://sopher.ai/api/reader-session", {
+        method: "POST",
+        body: JSON.stringify({ shareId, token }) + " ".repeat(1024),
+      }),
+    );
+
+    expect(response.status).toBe(404);
+    expect(mocks.loadReaderEdition).not.toHaveBeenCalled();
+  });
+
   it("isolates simultaneous reader sessions by share id and cookie path", async () => {
     const otherToken = "b".repeat(43);
     const otherShareId = "22222222-2222-4222-8222-222222222222";
