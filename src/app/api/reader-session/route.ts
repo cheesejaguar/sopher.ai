@@ -11,14 +11,23 @@ import {
   readerSessionCookieName,
   readerSessionCookiePath,
 } from "@/lib/reader-session";
+import { readCappedText } from "@/lib/security/body";
 import { LIMITS, rateLimit } from "@/lib/security/rate-limit";
 
+const MAX_READER_SESSION_BODY_BYTES = 1024;
 const bodySchema = z.object({ shareId: readerShareIdSchema, token: readerShareTokenSchema });
 
 export async function POST(req: Request) {
   const limited = await rateLimit(LIMITS.readerSession, req, undefined);
   if (limited.limited) return limited.response;
-  const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
+  const raw = await readCappedText(req, MAX_READER_SESSION_BODY_BYTES);
+  let body: unknown;
+  try {
+    body = raw ? JSON.parse(raw) : null;
+  } catch {
+    body = null;
+  }
+  const parsed = bodySchema.safeParse(body);
   const edition = parsed.success ? await loadReaderEdition(parsed.data.token) : null;
   if (!parsed.success || !edition || edition.shareId !== parsed.data.shareId) {
     const response = NextResponse.json({ error: "Reader link not found" }, { status: 404 });

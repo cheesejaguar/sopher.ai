@@ -85,6 +85,11 @@ describe("safeInternalPath", () => {
     );
   });
 
+  it("requires the normalized pathname to stay root-relative", () => {
+    expect(safeInternalPath("/studio/../projects")).toBe("/projects");
+    expect(safeInternalPath("/studio/..//")).toBeNull();
+  });
+
   it("rejects anything that leaves the origin", () => {
     // The backslash form is the one the old regex and startsWith checks let
     // through: it starts with "/" and the second character is not "/", but
